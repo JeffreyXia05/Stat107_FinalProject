@@ -55,6 +55,87 @@ knitr::kable(hz_candidates, digits = 2,
 
 Only 27 planets are both in the habitable zone and about the size of Earth. They are listed from most to least Earth-like insolation. All of them orbit stars cooler than the Sun (5772 K): the hottest host star in the table is 4925 K.
 
+
+## Table 4: How do the 27 candidates compare to Earth?
+
+```{r table4}
+
+# Calculate the median measurements of the 27 candidates
+
+candidate_comparison <- data.frame(
+  Measurement = c("Insolation", "Planet Radius",
+                  "Equilibrium Temperature", "Host Star Temperature"),
+
+  Earth = c(1, 1, 255, 5772),
+
+  Candidate_Median = c(
+    median(hz_candidates$pl_insol, na.rm = TRUE),
+    median(hz_candidates$pl_rade, na.rm = TRUE),
+    median(hz_candidates$pl_eqt, na.rm = TRUE),
+    median(hz_candidates$st_teff, na.rm = TRUE)
+  )
+)
+
+knitr::kable(candidate_comparison, digits = 2,
+             caption = "Median measurements of the 27 Earth-sized habitable-zone candidates compared to Earth")
+
+```
+
+
+
+## Table 5: Sensitivity analysis of habitable-zone boundaries
+
+```{r table5}
+
+# Count planets using different habitable-zone ranges
+
+# Main project range
+hz_main <- sum(
+  !is.na(usablePlanets$pl_insol) &
+  usablePlanets$pl_insol >= 0.35 &
+  usablePlanets$pl_insol <= 1.75
+)
+
+# Narrower range
+hz_narrow <- sum(
+  !is.na(usablePlanets$pl_insol) &
+  usablePlanets$pl_insol >= 0.50 &
+  usablePlanets$pl_insol <= 1.50
+)
+
+# Wider range
+hz_wide <- sum(
+  !is.na(usablePlanets$pl_insol) &
+  usablePlanets$pl_insol >= 0.20 &
+  usablePlanets$pl_insol <= 2.00
+)
+
+# Total planets with known insolation
+total_known <- sum(!is.na(usablePlanets$pl_insol))
+
+# Create comparison table
+sensitivity_results <- data.frame(
+  Definition = c("Main Project", "Narrower Range", "Wider Range"),
+
+  Lower_Boundary = c(0.35, 0.50, 0.20),
+
+  Upper_Boundary = c(1.75, 1.50, 2.00),
+
+  Habitable_Planets = c(hz_main, hz_narrow, hz_wide),
+
+  Percentage = round(
+    c(hz_main, hz_narrow, hz_wide) / total_known * 100, 2
+  )
+)
+
+knitr::kable(sensitivity_results, digits = 2,
+             caption = "Comparison of habitable-zone planet counts using different insolation boundaries")
+
+```
+
+
+
+
 ### Numerical summary
 
 ```{r num-summary}
@@ -66,6 +147,359 @@ knitr::kable(num_summary, digits = 2,
 ```
 
 Insolation, orbital distance, radius and mass are strongly right-skewed, the mean is much larger than the median. For example, the median insolation is 66.7 times Earth’s, but the mean is 531.9 because of a few extremely hot planets. 
+
+
+## Table 3: How do habitable-zone planets compare to Earth?
+
+```{r table3}
+
+# Select planets in the habitable zone
+
+hz_planets <- usablePlanets[
+  !is.na(usablePlanets$pl_insol) &
+  usablePlanets$pl_insol >= 0.35 &
+  usablePlanets$pl_insol <= 1.75, ]
+
+# Calculate density for each planet
+
+hz_planets$density <- 5.514 *
+  hz_planets$pl_bmasse / hz_planets$pl_rade^3
+
+# Calculate the median measurements
+
+hz_median <- data.frame(
+  Measurement = c("Insolation", "Radius", "Mass",
+                  "Density", "Equilibrium Temperature"),
+
+  Earth = c(1, 1, 1, 5.514, 255),
+
+  Habitable_Zone = c(
+    median(hz_planets$pl_insol, na.rm = TRUE),
+    median(hz_planets$pl_rade, na.rm = TRUE),
+    median(hz_planets$pl_bmasse, na.rm = TRUE),
+    median(hz_planets$density, na.rm = TRUE),
+    median(hz_planets$pl_eqt, na.rm = TRUE)
+  )
+)
+
+knitr::kable(hz_median, digits = 2,
+             caption = "Median measurements of habitable-zone planets compared to Earth")
+
+```
+ 
+ 
+## Table 6: Planets inside and outside the habitable zone
+
+```{r table6}
+
+# Select planets with known insolation
+known_insolation <- usablePlanets[
+  !is.na(usablePlanets$pl_insol), ]
+
+# Count planets inside and outside the habitable zone
+inside_hz <- sum(
+  known_insolation$pl_insol >= 0.35 &
+  known_insolation$pl_insol <= 1.75
+)
+
+outside_hz <- sum(
+  known_insolation$pl_insol < 0.35 |
+  known_insolation$pl_insol > 1.75
+)
+
+# Create comparison table
+hz_counts <- data.frame(
+  Category = c("Inside Habitable Zone", "Outside Habitable Zone"),
+  Count = c(inside_hz, outside_hz),
+  Percentage = round(
+    c(inside_hz, outside_hz) /
+    nrow(known_insolation) * 100, 2
+  )
+)
+
+knitr::kable(hz_counts, digits = 2,
+             caption = "Number of planets inside and outside the habitable zone")
+
+```
+
+## Figure 6: Planets inside and outside the habitable zone
+
+```{r plot6}
+
+barplot(
+  hz_counts$Percentage,
+  names.arg = hz_counts$Category,
+  main = "Planets Inside and Outside the Habitable Zone",
+  xlab = "Planet Category",
+  ylab = "Percentage of Planets (%)",
+  ylim = c(0, 100),
+  las = 1
+)
+
+```
+
+ 
+ 
+## Table 7: Distribution of planet sizes
+
+```{r table7}
+
+# Select planets with known radius
+known_radius <- usablePlanets[
+  !is.na(usablePlanets$pl_rade) &
+  usablePlanets$pl_rade > 0, ]
+
+# Classify planets by radius
+known_radius$Size_Category <- ifelse(
+  known_radius$pl_rade < 0.5, "Smaller than Earth-sized range",
+  ifelse(known_radius$pl_rade <= 1.5,
+         "Earth-sized range",
+         "Larger than Earth-sized range")
+)
+
+# Count each size category
+size_counts <- as.data.frame(
+  table(known_radius$Size_Category)
+)
+
+colnames(size_counts) <- c("Size_Category", "Count")
+
+# Calculate percentages
+size_counts$Percentage <- round(
+  size_counts$Count / sum(size_counts$Count) * 100, 2
+)
+
+knitr::kable(size_counts, digits = 2,
+             caption = "Distribution of confirmed exoplanets by radius")
+
+```
+
+## Figure 7: Distribution of exoplanet sizes
+
+```{r plot7}
+
+barplot(
+  size_counts$Count,
+  names.arg = size_counts$Size_Category,
+  main = "Distribution of Exoplanet Sizes",
+  xlab = "Planet Size Category",
+  ylab = "Number of Planets",
+  las = 2,
+  cex.names = 0.8
+)
+
+```
+
+ 
+## Table 8: Comparison of planets inside and outside the habitable zone
+
+```{r table8}
+
+# Select planets inside the habitable zone
+inside_planets <- usablePlanets[
+  !is.na(usablePlanets$pl_insol) &
+  usablePlanets$pl_insol >= 0.35 &
+  usablePlanets$pl_insol <= 1.75, ]
+
+# Select planets outside the habitable zone
+outside_planets <- usablePlanets[
+  !is.na(usablePlanets$pl_insol) &
+  (usablePlanets$pl_insol < 0.35 |
+   usablePlanets$pl_insol > 1.75), ]
+
+# Compare median measurements
+hz_comparison <- data.frame(
+  Measurement = c("Radius", "Mass",
+                  "Equilibrium Temperature", "Host Star Temperature"),
+
+  Inside_HZ = c(
+    median(inside_planets$pl_rade, na.rm = TRUE),
+    median(inside_planets$pl_bmasse, na.rm = TRUE),
+    median(inside_planets$pl_eqt, na.rm = TRUE),
+    median(inside_planets$st_teff, na.rm = TRUE)
+  ),
+
+  Outside_HZ = c(
+    median(outside_planets$pl_rade, na.rm = TRUE),
+    median(outside_planets$pl_bmasse, na.rm = TRUE),
+    median(outside_planets$pl_eqt, na.rm = TRUE),
+    median(outside_planets$st_teff, na.rm = TRUE)
+  )
+)
+
+knitr::kable(hz_comparison, digits = 2,
+             caption = "Median measurements inside and outside the habitable zone")
+
+```
+
+## Figure 8: Comparing measurements inside and outside the habitable zone
+
+```{r plot8}
+
+# Create four separate comparison plots
+par(mfrow = c(2, 2))
+
+# Planet radius
+barplot(
+  c(hz_comparison$Inside_HZ[1],
+    hz_comparison$Outside_HZ[1]),
+  names.arg = c("Inside HZ", "Outside HZ"),
+  main = "Median Planet Radius",
+  ylab = "Radius (Earth Radii)"
+)
+
+# Planet mass
+barplot(
+  c(hz_comparison$Inside_HZ[2],
+    hz_comparison$Outside_HZ[2]),
+  names.arg = c("Inside HZ", "Outside HZ"),
+  main = "Median Planet Mass",
+  ylab = "Mass (Earth Masses)"
+)
+
+# Equilibrium temperature
+barplot(
+  c(hz_comparison$Inside_HZ[3],
+    hz_comparison$Outside_HZ[3]),
+  names.arg = c("Inside HZ", "Outside HZ"),
+  main = "Median Equilibrium Temperature",
+  ylab = "Temperature (K)"
+)
+
+# Host star temperature
+barplot(
+  c(hz_comparison$Inside_HZ[4],
+    hz_comparison$Outside_HZ[4]),
+  names.arg = c("Inside HZ", "Outside HZ"),
+  main = "Median Host Star Temperature",
+  ylab = "Temperature (K)"
+)
+
+# Return to one plot per page
+par(mfrow = c(1, 1))
+
+```
+
+## Table 9: Distribution of insolation within the habitable zone
+
+```{r table9}
+
+# Select planets inside the habitable zone
+hz_insolation <- usablePlanets[
+  !is.na(usablePlanets$pl_insol) &
+  usablePlanets$pl_insol >= 0.35 &
+  usablePlanets$pl_insol <= 1.75, ]
+
+# Divide insolation into smaller ranges
+hz_insolation$Insolation_Range <- cut(
+  hz_insolation$pl_insol,
+  breaks = c(0.35, 0.75, 1.25, 1.75),
+  include.lowest = TRUE,
+  labels = c("Lower energy", "Similar to Earth", "Higher energy")
+)
+
+# Count planets in each range
+insolation_counts <- as.data.frame(
+  table(hz_insolation$Insolation_Range)
+)
+
+colnames(insolation_counts) <- c("Insolation_Range", "Count")
+
+# Calculate percentages
+insolation_counts$Percentage <- round(
+  insolation_counts$Count /
+  sum(insolation_counts$Count) * 100, 2
+)
+
+knitr::kable(insolation_counts, digits = 2,
+             caption = "Habitable-zone planets grouped by insolation")
+
+```
+
+## Figure 9: Insolation distribution within the habitable zone
+
+```{r plot9}
+
+barplot(
+  insolation_counts$Count,
+  names.arg = insolation_counts$Insolation_Range,
+  main = "Insolation Distribution Within the Habitable Zone",
+  xlab = "Insolation Category",
+  ylab = "Number of Planets",
+  las = 1
+)
+
+```
+
+
+
+## Table 10: Available measurements in the dataset
+
+```{r table10}
+
+# Variables used in the project
+variables <- c(
+  "pl_insol",
+  "pl_rade",
+  "pl_bmasse",
+  "pl_eqt",
+  "st_teff",
+  "pl_orbsmax"
+)
+
+# Count available and missing measurements
+measurement_availability <- data.frame(
+  Variable = variables,
+
+  Available = sapply(
+    usablePlanets[variables],
+    function(x) sum(!is.na(x))
+  ),
+
+  Missing = sapply(
+    usablePlanets[variables],
+    function(x) sum(is.na(x))
+  )
+)
+
+# Calculate percentage available
+measurement_availability$Percentage_Available <- round(
+  measurement_availability$Available /
+  nrow(usablePlanets) * 100, 2
+)
+
+knitr::kable(measurement_availability, digits = 2,
+             caption = "Availability of measurements used in the analysis")
+
+```
+
+## Figure 10: Available and missing measurements
+
+```{r plot10}
+
+# Combine available and missing measurements
+measurement_data <- rbind(
+  measurement_availability$Available,
+  measurement_availability$Missing
+)
+
+# Create stacked bar chart
+barplot(
+  measurement_data,
+  names.arg = measurement_availability$Variable,
+  main = "Available and Missing Exoplanet Measurements",
+  xlab = "Dataset Variables",
+  ylab = "Number of Planets",
+  col = c("steelblue", "gray"),
+  legend.text = c("Available", "Missing"),
+  args.legend = list(x = "topright"),
+  las = 2,
+  cex.names = 0.8
+)
+
+```
+
+
 
 ### Histogram of insolation
 
