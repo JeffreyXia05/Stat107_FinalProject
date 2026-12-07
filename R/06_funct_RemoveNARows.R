@@ -1,3 +1,6 @@
+### remove_na(df)
+### Input:  any data frame.
+### Output: df with every row that has a missing value removed.
 remove_na <- function(df) {
   n_obs <- nrow(df)
   missing <- rep(FALSE, n_obs)

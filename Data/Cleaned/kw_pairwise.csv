@@ -1,0 +1,4 @@
+"class_1","class_2","median_1","median_2","p_holm","prob_1_larger"
+"Too cold","Habitable zone",12.8,8.38,7.0887744806897e-16,0.679809548320679
+"Too cold","Too hot",12.8,2.63,2.9578677184571e-113,0.836224484437906
+"Habitable zone","Too hot",8.38,2.63,5.26204843621311e-16,0.643887735739192

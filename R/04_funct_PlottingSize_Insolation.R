@@ -1,3 +1,6 @@
+### plot_size_energy(df)
+### Input:  df with columns pl_insol and pl_rade.
+### Output: draws a radius vs. insolation scatter plot (no return value).
 plot_size_energy <- function(df) ### plotting earth size (in  radii) to the amount of energy it receives 
 {
   df[,"index"] <- size_energy_comparisons(df) 

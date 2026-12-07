@@ -1,4 +1,6 @@
-### loads full data set and takes the important columns from them
+### load_dataset()
+### Input:  none (reads the raw CSV in Data/Original/).
+### Output: data frame with one row per planet and the 8 columns we use.
 load_dataset<- function()
 {
 exoplanets <- read.csv("../Data/Original/PSCompPars_2026.11.03_10.19.30.csv", skip = 88) ### must skip 88 lines to get to data

@@ -1,3 +1,6 @@
+### size_energy_comparisons(df)
+### Input:  df with columns pl_insol and pl_rade.
+### Output: logical vector, TRUE where a planet is both in the habitable zone and Earth-sized.
 size_energy_comparisons <- function(df) ### checks if the planet is in the habitable zone and earth like
 {
   earth_like_planets_index <- relative_size_to_earth(df) ### gets index for earth like size

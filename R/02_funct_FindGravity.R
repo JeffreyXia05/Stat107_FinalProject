@@ -1,3 +1,6 @@
+### find_gravity(df)
+### Input:  df with columns pl_bmasse and pl_rade (Earth = 1).
+### Output: df with a new pl_gravity column; NA if mass or radius is missing.
 find_gravity <- function(df) ###add gravity to the data frame passed
 {
   n_obs <- nrow(df)

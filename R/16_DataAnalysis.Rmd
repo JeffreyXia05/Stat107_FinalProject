@@ -9,7 +9,7 @@ knitr::opts_chunk$set(echo = TRUE, fig.width = 7, fig.height = 4)
 ```
 
 ```{r load}
-source("000_requirements.R")
+source("00_requirements.R")
 load("12_SavingData.RData")
 source("07_funct_Size_Insolation_Comparisons.R")
 source("10_funct_HabitableZoneAnalysis.R")
@@ -225,17 +225,7 @@ knitr::kable(hz_counts, digits = 2,
 ## Figure 6: Planets inside and outside the habitable zone
 
 ```{r plot6}
-
-barplot(
-  hz_counts$Percentage,
-  names.arg = hz_counts$Category,
-  main = "Planets Inside and Outside the Habitable Zone",
-  xlab = "Planet Category",
-  ylab = "Percentage of Planets (%)",
-  ylim = c(0, 100),
-  las = 1
-)
-
+plot_hz_counts(hz_counts)
 ```
 
  
@@ -257,9 +247,12 @@ known_radius$Size_Category <- ifelse(
          "Larger than Earth-sized range")
 )
 
-# Count each size category
+# Count each size category (smallest to largest)
 size_counts <- as.data.frame(
-  table(known_radius$Size_Category)
+  table(factor(known_radius$Size_Category,
+               levels = c("Smaller than Earth-sized range",
+                          "Earth-sized range",
+                          "Larger than Earth-sized range")))
 )
 
 colnames(size_counts) <- c("Size_Category", "Count")
@@ -277,17 +270,7 @@ knitr::kable(size_counts, digits = 2,
 ## Figure 7: Distribution of exoplanet sizes
 
 ```{r plot7}
-
-barplot(
-  size_counts$Count,
-  names.arg = size_counts$Size_Category,
-  main = "Distribution of Exoplanet Sizes",
-  xlab = "Planet Size Category",
-  ylab = "Number of Planets",
-  las = 2,
-  cex.names = 0.8
-)
-
+plot_size_counts(size_counts)
 ```
 
  
@@ -335,49 +318,7 @@ knitr::kable(hz_comparison, digits = 2,
 ## Figure 8: Comparing measurements inside and outside the habitable zone
 
 ```{r plot8}
-
-# Create four separate comparison plots
-par(mfrow = c(2, 2))
-
-# Planet radius
-barplot(
-  c(hz_comparison$Inside_HZ[1],
-    hz_comparison$Outside_HZ[1]),
-  names.arg = c("Inside HZ", "Outside HZ"),
-  main = "Median Planet Radius",
-  ylab = "Radius (Earth Radii)"
-)
-
-# Planet mass
-barplot(
-  c(hz_comparison$Inside_HZ[2],
-    hz_comparison$Outside_HZ[2]),
-  names.arg = c("Inside HZ", "Outside HZ"),
-  main = "Median Planet Mass",
-  ylab = "Mass (Earth Masses)"
-)
-
-# Equilibrium temperature
-barplot(
-  c(hz_comparison$Inside_HZ[3],
-    hz_comparison$Outside_HZ[3]),
-  names.arg = c("Inside HZ", "Outside HZ"),
-  main = "Median Equilibrium Temperature",
-  ylab = "Temperature (K)"
-)
-
-# Host star temperature
-barplot(
-  c(hz_comparison$Inside_HZ[4],
-    hz_comparison$Outside_HZ[4]),
-  names.arg = c("Inside HZ", "Outside HZ"),
-  main = "Median Host Star Temperature",
-  ylab = "Temperature (K)"
-)
-
-# Return to one plot per page
-par(mfrow = c(1, 1))
-
+plot_hz_comparison(hz_comparison)
 ```
 
 ## Table 9: Distribution of insolation within the habitable zone
@@ -419,16 +360,7 @@ knitr::kable(insolation_counts, digits = 2,
 ## Figure 9: Insolation distribution within the habitable zone
 
 ```{r plot9}
-
-barplot(
-  insolation_counts$Count,
-  names.arg = insolation_counts$Insolation_Range,
-  main = "Insolation Distribution Within the Habitable Zone",
-  xlab = "Insolation Category",
-  ylab = "Number of Planets",
-  las = 1
-)
-
+plot_insolation_bands(insolation_counts)
 ```
 
 
@@ -476,27 +408,7 @@ knitr::kable(measurement_availability, digits = 2,
 ## Figure 10: Available and missing measurements
 
 ```{r plot10}
-
-# Combine available and missing measurements
-measurement_data <- rbind(
-  measurement_availability$Available,
-  measurement_availability$Missing
-)
-
-# Create stacked bar chart
-barplot(
-  measurement_data,
-  names.arg = measurement_availability$Variable,
-  main = "Available and Missing Exoplanet Measurements",
-  xlab = "Dataset Variables",
-  ylab = "Number of Planets",
-  col = c("steelblue", "gray"),
-  legend.text = c("Available", "Missing"),
-  args.legend = list(x = "topright"),
-  las = 2,
-  cex.names = 0.8
-)
-
+plot_measurement_availability(measurement_availability)
 ```
 
 
@@ -519,15 +431,31 @@ The dashed lines mark the Earth-size range (0.5 to 1.5 Earth radii). Planets tha
 
 
 ```{r save-figures}
-save_plot_png(plot_insolation_histogram,   usablePlanets, "hist_insolation.png")
-save_plot_png(plot_radius_density,         usablePlanets, "density_radius.png")
-save_plot_png(plot_radius_boxplot,         usablePlanets, "boxplot_radius.png")
+# Smaller sizes are for figures shown side by side in the report
+save_plot_png(plot_insolation_histogram, usablePlanets, "hist_insolation.png", 780, 560)
+save_plot_png(plot_radius_density,       usablePlanets, "density_radius.png",  780, 560)
+save_plot_png(plot_radius_boxplot,       usablePlanets, "boxplot_radius.png",  780, 560)
+save_plot_png(plot_hz_counts,                hz_counts,                "hz_inside_outside.png",    780, 560)
+save_plot_png(plot_size_counts,              size_counts,              "size_categories.png",      780, 560)
+save_plot_png(plot_hz_comparison,            hz_comparison,            "hz_comparison_medians.png", 1100, 800)
+save_plot_png(plot_insolation_bands,         insolation_counts,        "hz_insolation_bands.png",  780, 560)
+save_plot_png(plot_measurement_availability, measurement_availability, "measurement_availability.png", 780, 560)
 ```
 
 ```{r save}
 write.csv(hz_summary, "../Data/Cleaned/hz_summary.csv",    row.names = FALSE)
 write.csv(hz_candidates, "../Data/Cleaned/hz_candidates.csv", row.names = FALSE)
 write.csv(num_summary, "../Data/Cleaned/numeric_summary.csv", row.names = FALSE)
-save(hz_summary, hz_candidates, num_summary,
+write.csv(hz_median,                "../Data/Cleaned/hz_vs_earth.csv",              row.names = FALSE)
+write.csv(candidate_comparison,     "../Data/Cleaned/candidates_vs_earth.csv",      row.names = FALSE)
+write.csv(sensitivity_results,      "../Data/Cleaned/hz_sensitivity.csv",           row.names = FALSE)
+write.csv(hz_counts,                "../Data/Cleaned/hz_inside_outside.csv",        row.names = FALSE)
+write.csv(size_counts,              "../Data/Cleaned/size_categories.csv",          row.names = FALSE)
+write.csv(hz_comparison,            "../Data/Cleaned/hz_inside_outside_medians.csv", row.names = FALSE)
+write.csv(insolation_counts,        "../Data/Cleaned/hz_insolation_bands.csv",      row.names = FALSE)
+write.csv(measurement_availability, "../Data/Cleaned/measurement_availability.csv", row.names = FALSE)
+save(hz_summary, hz_candidates, num_summary, hz_median, candidate_comparison,
+     sensitivity_results, hz_counts, size_counts, hz_comparison,
+     insolation_counts, measurement_availability,
      file = "17_AnalysisResults.RData")
 ```

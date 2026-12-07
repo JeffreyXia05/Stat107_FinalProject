@@ -9,40 +9,64 @@ output: pdf_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-```{r}
-source("000_requirements.R")
+This notebook loads the raw NASA PSCompPars table, keeps the columns we need, adds density and surface gravity, and writes the cleaned data sets. **Run it first**: the other notebooks load the workspace it saves.
+
+## Load the functions and the raw data
+
+`00_requirements.R` sources the core function files. `load_dataset()` reads the raw CSV (skipping its 88 header lines) and keeps eight columns: planet name, host star, insolation, orbital distance, radius, mass, equilibrium temperature and host star temperature.
+
+```{r load}
+source("00_requirements.R")
 
 usablePlanets <- load_dataset()
+dim(usablePlanets)
+```
 
+## Habitable-zone data set
 
+For the habitable-zone count we only need each planet's name, host star, insolation and radius. We save this smaller table to `Data/Cleaned/`.
+
+```{r hz-dataset}
 habitable_zone_dataset <- usablePlanets[, c(
-    "pl_name",
-    "hostname",
-    "pl_insol",
-    "pl_rade"
-  )
-]
-write.csv(habitable_zone_dataset,"../Data/Cleaned/habitable_zone_clean.csv")
+  "pl_name",
+  "hostname",
+  "pl_insol",
+  "pl_rade"
+)]
+write.csv(habitable_zone_dataset, "../Data/Cleaned/habitable_zone_clean.csv")
+```
 
+## Add density and surface gravity
 
+Density and gravity are not in the raw table, so we compute them from mass and radius (both relative to Earth). Planets missing either value are left as `NA`.
 
-
+```{r density-gravity}
 usablePlanets <- find_density(usablePlanets)
 usablePlanets <- find_gravity(usablePlanets)
+summary(usablePlanets[, c("pl_density", "pl_gravity")])
+```
 
-density_dataset <- usablePlanets[,c(
+## Density data set
+
+We save the mass, radius, density and gravity columns as a second cleaned table.
+
+```{r density-dataset}
+density_dataset <- usablePlanets[, c(
   "pl_name",
   "hostname",
   "pl_insol",
   "pl_bmasse",
   "pl_rade",
   "pl_density",
-  "pl_gravity")]
+  "pl_gravity"
+)]
+write.csv(density_dataset, "../Data/Cleaned/density_clean.csv")
+```
 
-write.csv(density_dataset,"../Data/Cleaned/density_clean.csv")
+## Save the workspace
 
+`save_Rdata()` saves `usablePlanets` and all loaded functions to `12_SavingData.RData`, which the later notebooks load.
 
+```{r save}
 save_Rdata()
-
-
 ```

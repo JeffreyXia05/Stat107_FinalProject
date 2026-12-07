@@ -1,3 +1,6 @@
+### relative_size_to_earth(df)
+### Input:  df with column pl_rade.
+### Output: logical vector, TRUE where radius is between 0.5 and 1.5 Earth radii.
 relative_size_to_earth <- function(df) ###singles out only planets that are earth like in size
 {
   habitable_upper <- 1.5 ### upper limit

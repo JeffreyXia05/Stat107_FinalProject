@@ -1,0 +1,100 @@
+---
+title: "18_KruskalWallisTest: Does Planet Size Differ Across Habitable-Zone Classes?"
+output: pdf_document
+date: "2026-12-06"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, fig.width = 7, fig.height = 4)
+```
+
+The plots in `16_DataAnalysis.Rmd` suggest that habitable-zone planets are larger than too-hot planets and smaller than too-cold planets. This notebook tests that formally.
+
+**Hypotheses.** H0: planet radius has the same distribution in all three classes (too cold, habitable zone, too hot). H1: at least one class tends to have larger or smaller planets than another.
+
+**Why Kruskal-Wallis and not ANOVA.** One-way ANOVA assumes each group is roughly normal with equal variance. Planet radius is strongly right-skewed and bimodal (a peak of super-Earths near 2 to 3 Earth radii and a peak of giants near 13), and the group sizes are very unequal (285 vs. 5,122). Kruskal-Wallis replaces each radius by its rank, so it needs no normality assumption and is not pulled around by a few huge planets.
+
+## Load the data and functions
+
+```{r load}
+source("00_requirements.R")
+load("12_SavingData.RData")
+source("10_funct_HabitableZoneAnalysis.R")
+source("11_funct_KruskalWallis.R")
+```
+
+## Prepare the data
+
+We keep only planets with both an insolation value (needed to assign a class) and a radius. Planets missing either one cannot be used in the test.
+
+```{r prepare}
+kw_data <- prepare_kw_data(usablePlanets)
+table(kw_data$hz_class)
+```
+
+## Group summaries
+
+The mean rank is what Kruskal-Wallis actually compares: if the classes had the same size distribution, all three mean ranks would be close to (n + 1) / 2.
+
+```{r summary}
+kw_groups <- group_radius_summary(kw_data)
+knitr::kable(kw_groups, digits = 2,
+             caption = "Planet radius by habitable-zone class")
+```
+
+## Assumption check: are the distributions the same shape?
+
+Kruskal-Wallis assumes independent observations (each planet appears once in PSCompPars) and a variable that can be ranked (radius can). If the groups also have the same shape, a significant result can be read as a difference in medians. If the shapes differ, the result means one group tends to have larger values than another (stochastic dominance), which is still the question we care about.
+
+```{r ecdf}
+plot_radius_ecdf(kw_data)
+```
+
+The curves are not the same shape: too-cold planets rise sharply near 13 Earth radii (almost all giants), too-hot planets rise early (mostly small), and the habitable-zone curve climbs in two steps because that class is split between small planets and giants. So we interpret the test as "some classes tend to have larger planets," not as a pure comparison of medians.
+
+## Kruskal-Wallis test
+
+```{r kw-test}
+kw_result <- kruskal_radius_test(kw_data)
+knitr::kable(kw_result, digits = 4,
+             caption = "Kruskal-Wallis test of planet radius across habitable-zone classes")
+```
+
+The p-value is far below 0.05, so we reject H0. The effect size epsilon-squared is about 0.10, meaning that habitable-zone class explains roughly 10% of the variation in the ranking of planet sizes: a real but moderate effect, since planet size depends on much more than insolation.
+
+## Checking the p-value with a permutation test
+
+`kruskal.test()` gets its p-value from a chi-square approximation. As a check that needs no approximation, we shuffle the class labels 2,000 times, recompute H each time, and see how often a shuffled H is as large as the real one.
+
+```{r permutation}
+kw_perm <- permutation_kw_test(kw_data, n_perm = 2000, seed = 107)
+plot_permutation_null(kw_perm)
+kw_perm$p_value
+```
+
+The shuffled H values follow the chi-square curve closely, so the approximation `kruskal.test()` uses is reliable here. The largest of the 2,000 shuffled values is about 14, while the observed H is about 559, so no shuffle came close. The permutation p-value is therefore the smallest possible with 2,000 shuffles (1 / 2001, about 0.0005), which agrees with the chi-square result.
+
+## Which classes differ? Pairwise follow-up
+
+A significant Kruskal-Wallis test says at least one class differs, not which. We run a Wilcoxon rank-sum test for each of the three pairs and adjust the p-values with Holm's method because we are running three tests.
+
+```{r pairwise}
+kw_pairs <- pairwise_radius_tests(kw_data)
+knitr::kable(kw_pairs, digits = 4,
+             caption = "Pairwise Wilcoxon tests (Holm-adjusted)")
+```
+
+All three pairs differ significantly. `prob_1_larger` is the chance that a random planet from the first class is larger than a random planet from the second (0.5 would mean no difference). Habitable-zone planets are larger than too-hot planets about 64% of the time, and smaller than too-cold planets about 68% of the time.
+
+## Save the figures and results
+
+```{r save}
+save_plot_png(plot_radius_ecdf,      kw_data, "kw_radius_ecdf.png",      780, 560)
+save_plot_png(plot_permutation_null, kw_perm, "kw_permutation_null.png", 780, 560)
+
+write.csv(kw_groups, "../Data/Cleaned/kw_group_summary.csv", row.names = FALSE)
+write.csv(kw_result, "../Data/Cleaned/kw_test_result.csv",   row.names = FALSE)
+write.csv(kw_pairs,  "../Data/Cleaned/kw_pairwise.csv",      row.names = FALSE)
+
+save(kw_groups, kw_result, kw_pairs, kw_perm, file = "19_KruskalWallisResults.RData")
+```

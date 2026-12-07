@@ -1,3 +1,6 @@
+### plot_density_energy(df)
+### Input:  df with columns pl_insol, pl_bmasse and pl_rade.
+### Output: draws a density vs. insolation scatter plot (no return value).
 plot_density_energy <- function(df) ### makes a plot that is density to energy received
 {
   remove_na(df)

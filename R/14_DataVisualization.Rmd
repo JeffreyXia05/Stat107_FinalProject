@@ -5,31 +5,48 @@ date: "2026-11-03"
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, fig.width = 7, fig.height = 4.5)
 ```
 
-```{r}
-source("000_requirements.R")
+This notebook draws two scatter plots that compare every planet to Earth by the energy it receives (insolation) and by its size or density. Both plots are saved to `figures/` for the final report.
+
+## Load the functions and data
+
+Besides the core functions, we need the two plotting functions, the helper that flags Earth-sized habitable-zone planets, and `save_plot_png()` from `10_funct_HabitableZoneAnalysis.R`. The planet data comes from the workspace saved by `08_DataCleaning.Rmd`.
+
+```{r load}
+source("00_requirements.R")
 source("03_funct_PlottingDensity_Insolation.R")
 source("04_funct_PlottingSize_Insolation.R")
-source('07_funct_Size_Insolation_Comparisons.R')
-
-
-
+source("07_funct_Size_Insolation_Comparisons.R")
+source("10_funct_HabitableZoneAnalysis.R")
 
 load("12_SavingData.RData")
+```
 
+## Planet radius vs. insolation
 
+The blue dashed lines mark the habitable zone and the green dashed lines mark the Earth-size range (0.5 to 1.5 Earth radii). Planets inside both, the purple box, are shown in red.
+
+```{r radius-plot}
 plot_size_energy(usablePlanets)
+```
 
+Only a handful of planets fall inside the box. Most planets are far to the right (much more insolation than Earth), and many habitable-zone planets are larger than 1.5 Earth radii.
 
+## Planet density vs. insolation
 
+Density needs both mass and radius, so only planets with both values appear. Habitable-zone planets are red, and the green line marks Earth's density (5.51 g/cm³).
+
+```{r density-plot}
 plot_density_energy(usablePlanets)
+```
 
+Few habitable-zone planets have a density close to Earth's. Most are much less dense, which suggests gas-rich planets rather than rocky ones.
 
+## Save the figures
 
-
-
-
-
+```{r save-figures}
+save_plot_png(plot_size_energy,    usablePlanets, "radiusVinsulation.png",  780, 560)
+save_plot_png(plot_density_energy, usablePlanets, "densityvinsolation.png", 780, 560)
 ```

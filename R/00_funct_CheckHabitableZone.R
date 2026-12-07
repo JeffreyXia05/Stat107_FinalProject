@@ -1,3 +1,6 @@
+### check_habitable(df)
+### Input:  df, a planet data frame with column pl_insol.
+### Output: logical vector, TRUE where insolation is between 0.35 and 1.75.
 check_habitable<- function(df)
 {
   
