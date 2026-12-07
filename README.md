@@ -174,4 +174,4 @@ Always run the whole notebook, not single lines, because `08` saves the workspac
 
 - **Joseph Biehn**: data loading and cleaning, many of the helper functions, and the Earth comparison, sensitivity analysis and inside-vs-outside tables and charts in `16_DataAnalysis.Rmd`
 - **Joshua Arevalo**: habitable-zone analysis functions (`10_funct_HabitableZoneAnalysis.R`), the main analysis notebook (`16_DataAnalysis.Rmd`), and the statistical analysis (`20_funct_StatisticalAnalysis.R`, `21_StatisticalAnalysis.Rmd`): confidence intervals, chi-square test, logistic regression with model evaluation, and the solar-system simulation
-- **Jeffrey Xia**: Kruskal-Wallis test (`11_funct_KruskalWallis.R`, `18_KruskalWallisTest.Rmd`), bug fixes, visualizations, the report and README
+- **Jeffrey Xia**: Kruskal-Wallis test, permutation check and pairwise tests (`11_funct_KruskalWallis.R`, `18_KruskalWallisTest.Rmd`), bug fixes, visualizations, the report and README
