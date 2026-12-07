@@ -1,0 +1,172 @@
+---
+title: "21_StatisticalAnalysis: How Reliable Is the 5%, and Why Is It So Low?"
+author: "Joshua Arevalo"
+date: "2026-12-06"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, fig.width = 6.5, fig.height = 4)
+```
+
+`16_DataAnalysis.Rmd` found that 290 of 5,855 planets with measured insolation
+(5.0%) are in the habitable zone (HZ). From this we have three questions,
+
+1. How precise is the 5.0%?
+2. Does the way a planet was discovered affect whether it is in the HZ?
+3. Is our solar system, with 2 HZ planets out of 8, unusual?
+
+## Load the data and functions
+
+```{r load}
+source("00_requirements.R")
+load("12_SavingData.RData")
+source("10_funct_HabitableZoneAnalysis.R")
+source("20_funct_StatisticalAnalysis.R")
+```
+
+We add each planet's discovery method from the raw file and keep only planets
+with a measured insolation, since the others cannot be placed in or out of the HZ.
+
+```{r prepare}
+planets     <- add_discovery_info(usablePlanets)
+known       <- planets[!is.na(planets$pl_insol), ]
+known$in_hz <- classify_habitable_zone(known$pl_insol) == "Habitable zone"
+c(planets = nrow(known), in_hz = sum(known$in_hz))
+```
+
+## 1. How precise is the 5.0%?
+
+We compute a 95% confidence interval two ways: an exact binomial interval, and
+a bootstrap that resamples the planets 5,000 times and needs no distribution
+assumption.
+
+```{r ci, fig.height = 3.5}
+round(100 * binom.test(sum(known$in_hz), nrow(known))$conf.int, 2)
+hz_boot <- bootstrap_hz_fraction(known$in_hz)
+round(hz_boot$ci, 2)
+
+hist(hz_boot$boot, breaks = 40, col = "grey80", border = "white",
+     xlab = "Share of planets in the HZ (%)",
+     main = "Bootstrap distribution of the HZ share")
+abline(v = hz_boot$ci, lty = 2, col = "firebrick")
+```
+
+Both methods give a 95% confidence interval of about **4.4% to 5.5%**, so the
+5.0% is a precise estimate.
+
+## 2. Does discovery method matter?
+
+### Chi-square test
+
+The two main methods find different kinds of planets: transits favour planets
+on short orbits, and radial velocity can find planets farther out. We test
+whether HZ status is independent of discovery method. Rare methods are grouped
+as "Other" so that every expected count is at least 5, as the test requires.
+
+```{r chisq}
+method_tab <- table(known$method, known$in_hz, dnn = c("Method", "In HZ"))
+round(100 * prop.table(method_tab, 1), 1)
+method_chisq <- chisq.test(method_tab)
+method_chisq
+min(method_chisq$expected)   # at least 5, so the test is valid
+```
+
+```{r method-plot, fig.height = 3.8}
+plot_hz_by_method(known)
+```
+
+HZ status depends strongly on discovery method ($\chi^2$ = 393.9, df = 2,
+p < 2.2e-16): **16.3%** of radial-velocity planets are in the HZ, compared
+with only **2.1%** of transit planets.
+
+### Logistic regression
+
+Radial velocity is used more often on Sun-like stars, so we check whether the
+method effect holds after accounting for star temperature. We fit two logistic
+regressions on a random 70% of the planets and test them on the other 30%:
+
+* **Model A:** log star temperature only
+* **Model B:** log star temperature + discovery method
+
+```{r model}
+model_df <- known[!is.na(known$st_teff), ]
+model_df$log_teff <- log10(model_df$st_teff)
+split <- split_train_test(model_df)
+
+fit_a <- glm(in_hz ~ log_teff,          data = split$train, family = binomial)
+fit_b <- glm(in_hz ~ log_teff + method, data = split$train, family = binomial)
+summary(fit_b)
+anova(fit_a, fit_b, test = "Chisq")
+```
+
+Adding discovery method significantly improves the model (likelihood ratio
+test, p < 2.2e-16).
+
+**Assumption check.** Logistic regression assumes the log-odds change
+linearly with each numeric predictor. We bin star temperature and plot the
+observed log-odds in each bin.
+
+```{r linearity, fig.height = 3.5}
+lin <- empirical_logit_table(model_df$log_teff, model_df$in_hz)
+plot(lin$x, lin$log_odds, pch = 16, col = "navy",
+     xlab = "log10(star temperature)", ylab = "Observed log-odds of being in the HZ",
+     main = "Linearity check")
+abline(lm(log_odds ~ x, data = lin), lty = 2, col = "firebrick")
+```
+
+The points follow a roughly straight, downward line, so the linearity
+assumption is reasonable.
+
+**Model fit.** We measure performance on the test set with the AUC: the
+chance that the model ranks a random HZ planet above a random non-HZ planet
+(0.5 = guessing, 1 = perfect).
+
+```{r roc}
+pred <- list("A: star temp."          = predict(fit_a, split$test, type = "response"),
+             "B: star temp. + method" = predict(fit_b, split$test, type = "response"))
+auc  <- sapply(pred, compute_auc, truth = split$test$in_hz)
+round(auc, 3)
+plot_roc(lapply(pred, roc_points, truth = split$test$in_hz), auc)
+```
+
+Model B (AUC = 0.796) predicts much better than Model A (AUC = 0.641).
+
+```{r odds-ratios}
+round(exp(cbind(odds_ratio = coef(fit_b), confint.default(fit_b)))[-1, ], 3)
+```
+
+Holding star temperature fixed, a radial-velocity planet has **8.5 times** the
+odds of being in the HZ as a transit planet (95% CI 6.3 to 11.5). So the 5.0%
+partly reflects *how* we search: most known planets were found by transits,
+which favour hot planets close to their stars.
+
+## 3. Is our solar system unusual?
+
+In our solar system, 2 of 8 planets (Earth and Mars) receive between 0.35 and
+1.75 times Earth's insolation. We build 10,000 fake 8-planet systems by
+drawing planets at random from the catalogue and see how often they have at
+least 2 HZ planets.
+
+```{r solar, fig.height = 3.8}
+sim <- simulate_random_systems(known$in_hz)
+mean(sim >= 2)                                                   # simulated p-value
+binom.test(2, 8, p = mean(known$in_hz), alternative = "greater")$p.value
+plot_system_simulation(sim, 2)
+```
+
+Only **5.9%** of random systems have 2 or more HZ planets (exact binomial
+p = 0.056). Our solar system is unusual, though just short of significance at
+the 5% level.
+
+## Save the results
+
+```{r save}
+save_plot_png(plot_hz_by_method, known, "hz_by_method.png")
+save_plot_png(function(d) plot_roc(lapply(pred, roc_points, truth = split$test$in_hz), auc),
+              NULL, "roc_curves.png")
+save_plot_png(function(d) plot_system_simulation(sim, 2), NULL, "solar_system_simulation.png")
+
+save(hz_boot, method_tab, method_chisq, fit_a, fit_b, auc, sim,
+     file = "22_ModelResults.RData")
+```
